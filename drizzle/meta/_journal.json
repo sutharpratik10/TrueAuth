@@ -15,6 +15,13 @@
       "when": 1755279940685,
       "tag": "0001_odd_hawkeye",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1755891054097,
+      "tag": "0002_sloppy_vulcan",
+      "breakpoints": true
     }
   ]
 }
