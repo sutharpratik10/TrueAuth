@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import { config } from 'dotenv';
 
+
 // project root (one level up from /scripts)
 const root = path.resolve(__dirname, '../');
 
@@ -10,6 +11,7 @@ const envDefault = path.join(root, '.env');
 
 // load .env.local if present, else .env
 const chosenEnv = fs.existsSync(envLocal) ? envLocal : envDefault;
+
 
 config({ path: chosenEnv, override: true });
 
