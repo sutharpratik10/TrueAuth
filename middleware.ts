@@ -15,7 +15,7 @@ type DatabaseUser = {
   isActive?: boolean;
 };
 
-export async function validateUserAndSession(userId: string, sessionToken?: string): Promise<{
+async function validateUserAndSession(userId: string, sessionToken?: string): Promise<{
   userExists: boolean;
   sessionValid: boolean;
   user?: DatabaseUser;
@@ -60,7 +60,8 @@ export async function validateUserAndSession(userId: string, sessionToken?: stri
         sessionValid = false;
       } else if (new Date() > new Date(sessionRecord.expiresAt)) {
         console.log(`[MIDDLEWARE] ❌ Session expired for user ${userId}`);
-        sessionValid = false;        
+        sessionValid = false;
+        
         // Clean up expired session
         await db.delete(sessions).where(eq(sessions.token, sessionToken));
       }
@@ -89,49 +90,30 @@ export async function validateUserAndSession(userId: string, sessionToken?: stri
 /**
  * Clear authentication cookies and redirect to login
  */
-export async function clearAuthAndRedirect(request: NextRequest, redirectPath: string = '/auth/login') {
-  // Try to check session expiry if session-token exists
-  const sessionToken = request.cookies.get('session-token')?.value || request.cookies.get('next-auth.session-token')?.value;
-  let sessionExpired = false;
-  if (sessionToken) {
-    // Import db and sessions table if not already
-    try {
-      const sessionRecord = await db.query.sessions.findFirst({
-        where: eq(sessions.token, sessionToken),
-        columns: { expiresAt: true }
-      });
-      if (sessionRecord && new Date() > new Date(sessionRecord.expiresAt)) {
-        sessionExpired = true;
-      }
-    } catch {
-      // ignore db errors, fallback to always clear
-    }
-  }
-  // If session expired or no session, clear cookies and redirect
-  if (sessionExpired || !sessionToken) {
-    const response = NextResponse.redirect(new URL(redirectPath, request.url));
-    // Clear all possible auth-related cookies
-    const cookiesToClear = [
-      'next-auth.session-token',
-      'session-token',
-      '__Secure-next-auth.session-token',
-      'next-auth.csrf-token',
-      '__Secure-next-auth.csrf-token'
-    ];
-    cookiesToClear.forEach(cookieName => {
-      response.cookies.delete(cookieName);
-      // Also set expired cookie to ensure clearing
-      response.cookies.set(cookieName, '', {
-        expires: new Date(0),
-        path: '/',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production'
-      });
+function clearAuthAndRedirect(request: NextRequest, redirectPath: string = '/auth/login') {
+  const response = NextResponse.redirect(new URL(redirectPath, request.url));
+  
+  // Clear all possible auth-related cookies
+  const cookiesToClear = [
+    'next-auth.session-token',
+    'session-token',
+    '__Secure-next-auth.session-token',
+    'next-auth.csrf-token',
+    '__Secure-next-auth.csrf-token'
+  ];
+
+  cookiesToClear.forEach(cookieName => {
+    response.cookies.delete(cookieName);
+    // Also set expired cookie to ensure clearing
+    response.cookies.set(cookieName, '', { 
+      expires: new Date(0),
+      path: '/',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production'
     });
-    return response;
-  }
-  // If session is not expired, just redirect
-  return NextResponse.redirect(new URL(redirectPath, request.url));
+  });
+
+  return response;
 }
 
 /**
@@ -302,15 +284,6 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('returnTo', path);
       return NextResponse.redirect(loginUrl);
-    }
-
-    // Always check user existence and isActive in DB for protected routes
-    if (session?.user?.id) {
-      const { userExists, sessionValid, user } = await validateUserAndSession(session.user.id, sessionToken);
-      if (!userExists || !sessionValid || (user && user.isActive === false)) {
-        console.log(`[MIDDLEWARE] 🚫 User does not exist or is inactive. Clearing session and redirecting to login.`);
-        return clearAuthAndRedirect(request, '/auth/login');
-      }
     }
 
     if (!isEmailVerified) {
