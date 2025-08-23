@@ -75,7 +75,7 @@ export default function SubscriptionPlansSelector({
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState<string | null>(null);
   const [selectedBillingCycle, setSelectedBillingCycle] =
-    useState<"monthly" | "yearly">("monthly");
+    useState<"monthly" | "yearly">("yearly");
   const { toast } = useToast();
 
   const isRazorpayLoaded = () =>
@@ -379,10 +379,10 @@ export default function SubscriptionPlansSelector({
                           <span className="text-3xl font-bold text-foreground">
                             ₹{monthlyEquivalent.toFixed(2)}/Mo
                           </span>
-                          <span className="text-sm text-muted-foreground">
-                            billed annually
-                          </span>
                         </div>
+                         <span className="text-sm text-muted-foreground">
+                           {isYearly ? "billed annually" : ""}
+                          </span>
                         {isYearly && (
                           <div className="text-xs text-green-600 dark:text-green-400">
                             <span className=" font-bold text-foreground">
