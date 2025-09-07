@@ -202,7 +202,7 @@ export default function SubscriptionPlansSelector({
 
             toast({
               title: "Payment successful",
-              description: `Your ₹{plan.name} subscription has been activated.`,
+              description: `Your ${plan.name} subscription has been activated.`,
             });
 
             onPlanSelected?.(plan.id);
